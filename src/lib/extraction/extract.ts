@@ -6,19 +6,39 @@ import { zodTextFormat } from "openai/helpers/zod";
 import { ExtractionError } from "./errors";
 import { groundExtraction } from "./ground";
 import { EXTRACTION_INSTRUCTIONS } from "./prompt";
-import { extractionSchema, type Extraction } from "./schema";
+import {
+  extractionSchema,
+  type ExtractErrorCode,
+  type Extraction,
+} from "./schema";
 
 export const MODEL = "gpt-5.4-mini";
 /** A ceiling, not a target: only generated tokens are billed. Includes reasoning. */
 const MAX_OUTPUT_TOKENS = 16_000;
 const TIMEOUT_MS = 55_000;
 
+export type Usage = {
+  model: string;
+  outcome: "completed" | ExtractErrorCode;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+};
+
 const format = zodTextFormat(extractionSchema, "meeting_extraction");
 
 export async function extractFromTranscript(
   transcript: string,
   apiKey: string,
-  signal?: AbortSignal,
+  {
+    signal,
+    onUsage,
+  }: {
+    signal?: AbortSignal;
+    /** Called for every reply, because unusable ones are billed too. */
+    onUsage?: (usage: Usage) => Promise<void>;
+  } = {},
 ): Promise<Extraction> {
   const openai = new OpenAI({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
 
@@ -40,6 +60,31 @@ export async function extractFromTranscript(
     throw toExtractionError(error);
   }
 
+  let extraction: Extraction | undefined;
+  let error: unknown;
+  try {
+    extraction = readReply(response);
+  } catch (cause) {
+    error = cause;
+  }
+
+  if (response.usage) {
+    const { usage } = response;
+    await onUsage?.({
+      model: MODEL,
+      outcome: error instanceof ExtractionError ? error.code : "completed",
+      inputTokens: usage.input_tokens,
+      cachedInputTokens: usage.input_tokens_details?.cached_tokens ?? 0,
+      outputTokens: usage.output_tokens,
+      reasoningTokens: usage.output_tokens_details?.reasoning_tokens ?? 0,
+    });
+  }
+
+  if (!extraction) throw error;
+  return groundExtraction(extraction, transcript);
+}
+
+function readReply(response: OpenAI.Responses.Response): Extraction {
   if (response.status === "incomplete") {
     throw new ExtractionError(
       response.incomplete_details?.reason === "content_filter"
@@ -56,7 +101,7 @@ export async function extractFromTranscript(
   if (refused) throw new ExtractionError("refused");
   if (response.status !== "completed") throw new ExtractionError("failed");
 
-  return groundExtraction(parseOutput(response.output_text), transcript);
+  return parseOutput(response.output_text);
 }
 
 function parseOutput(text: string): Extraction {

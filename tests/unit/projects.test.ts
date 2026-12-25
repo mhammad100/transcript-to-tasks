@@ -24,6 +24,7 @@ import {
   saveMeeting,
 } from "@/db/projects";
 import * as schema from "@/db/schema";
+import { getSpending, saveUsage } from "@/db/usage";
 
 // A real Postgres running in-process, set up with the real migration files.
 const postgres = new PGlite();
@@ -208,4 +209,41 @@ test("cannot assign someone from another project", async () => {
     personIds: [outsider],
   });
   expect((await getBoard(db, one.id))!.tasks[0].assignees).toEqual([]);
+});
+
+test("stores token usage", async () => {
+  const usage = {
+    model: "gpt-5.4-mini",
+    keySource: "server",
+    outcome: "completed",
+    inputTokens: 900,
+    cachedInputTokens: 200,
+    outputTokens: 300,
+    reasoningTokens: 120,
+  } as const;
+  await saveUsage(db, usage);
+  expect(await db.select().from(schema.aiUsage)).toMatchObject([usage]);
+});
+
+test("adds up spending separately for each visitor's key", async () => {
+  const usage = {
+    model: "gpt-5.4-mini",
+    keySource: "own",
+    outcome: "completed",
+    inputTokens: 1_000_000,
+    cachedInputTokens: 0,
+    outputTokens: 100_000,
+    reasoningTokens: 0,
+  } as const;
+  await saveUsage(db, { ...usage, keyFingerprint: "a" });
+  await saveUsage(db, { ...usage, keyFingerprint: "a", outcome: "refused" });
+  await saveUsage(db, { ...usage, keyFingerprint: "b" });
+
+  const spending = await getSpending(db, "a");
+  expect(spending?.requests).toBe(2);
+  expect(spending?.dollars).toBeCloseTo(2.4); // 2 x ($0.75 + $0.45)
+  expect(await getSpending(db, "new")).toEqual({ requests: 0, dollars: 0 });
+
+  await saveUsage(db, { ...usage, keyFingerprint: "a", model: "unknown" });
+  expect(await getSpending(db, "a")).toBeUndefined();
 });

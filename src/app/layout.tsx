@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectList, ProjectListSkeleton } from "@/components/project-list";
 import { SettingsButton, SettingsProvider } from "@/components/settings";
-import { getApiKeyStatus } from "@/lib/api-key";
+import { getDb } from "@/db/client";
+import { getSpending } from "@/db/usage";
+import { fingerprint, getApiKey } from "@/lib/api-key";
 
 import "./globals.css";
 
@@ -44,6 +46,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   );
 }
 
+/** Only visitors who bring their own key have anything to set. */
 async function Settings() {
-  return <SettingsButton status={await getApiKeyStatus()} />;
+  const apiKey = await getApiKey();
+  if (apiKey?.source === "server") return null;
+  if (!apiKey) return <SettingsButton />;
+  return (
+    <SettingsButton
+      ownKey={{
+        lastFour: apiKey.key.slice(-4),
+        spending: await loadSpending(apiKey.key),
+      }}
+    />
+  );
+}
+
+/** The app works without this figure, so a failure only hides it. */
+async function loadSpending(key: string) {
+  try {
+    return await getSpending(getDb(), fingerprint(key));
+  } catch (error) {
+    console.error("[usage]", error);
+  }
 }

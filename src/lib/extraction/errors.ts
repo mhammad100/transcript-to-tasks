@@ -13,6 +13,10 @@ const ERRORS: Record<ExtractErrorCode, { status: number; message: string }> = {
     status: 401,
     message: "OpenAI didn't accept the API key. Check it in Settings.",
   },
+  invalid_server_key: {
+    status: 503,
+    message: "This app can't reach the AI service right now. Please try again later.",
+  },
   busy: {
     status: 503,
     message: "The AI service is busy right now. Please try again in a moment.",

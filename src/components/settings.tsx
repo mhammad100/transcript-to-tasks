@@ -10,11 +10,14 @@ import {
 } from "react";
 
 import { deleteApiKey, saveApiKey } from "@/app/actions/settings";
-import type { ApiKeyStatus } from "@/lib/api-key";
+import type { Spending } from "@/db/usage";
 
 import { Button } from "./button";
 import { Field, fieldClass, FormError } from "./form";
 import { Modal } from "./modal";
+
+/** Never contains the key itself. */
+type OwnKey = { lastFour: string; spending?: Spending };
 
 type SettingsState = { isOpen: boolean; setIsOpen: (isOpen: boolean) => void };
 
@@ -33,7 +36,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
 export const useSettings = () => useContext(SettingsContext);
 
-export function SettingsButton({ status }: { status: ApiKeyStatus }) {
+export function SettingsButton({ ownKey }: { ownKey?: OwnKey }) {
   const { isOpen, setIsOpen } = useSettings();
 
   return (
@@ -45,15 +48,21 @@ export function SettingsButton({ status }: { status: ApiKeyStatus }) {
       >
         <Settings aria-hidden className="size-4 text-sidebar-muted" />
         Settings
-        {status.source === "none" && (
+        {!ownKey && (
           <span className="ml-auto rounded-control bg-highlight px-2 py-1 text-caption font-semibold text-on-highlight">
             Add key
+          </span>
+        )}
+        {ownKey?.spending && (
+          <span className="ml-auto text-sidebar-muted">
+            <span className="sr-only">Estimated cost: </span>
+            {formatDollars(ownKey.spending.dollars)}
           </span>
         )}
       </button>
       {isOpen && (
         <Modal title="Settings" onClose={() => setIsOpen(false)}>
-          <ApiKeyForm status={status} onSaved={() => setIsOpen(false)} />
+          <ApiKeyForm ownKey={ownKey} onSaved={() => setIsOpen(false)} />
         </Modal>
       )}
     </>
@@ -61,10 +70,10 @@ export function SettingsButton({ status }: { status: ApiKeyStatus }) {
 }
 
 function ApiKeyForm({
-  status,
+  ownKey,
   onSaved,
 }: {
-  status: ApiKeyStatus;
+  ownKey?: OwnKey;
   onSaved: () => void;
 }) {
   const [key, setKey] = useState("");
@@ -91,11 +100,11 @@ function ApiKeyForm({
         save();
       }}
     >
-      {status.source === "own" ? (
+      {ownKey ? (
         <div className="flex items-center justify-between gap-4 rounded-card bg-subtle py-2 pr-2 pl-3 text-label">
           <span>
             Using your key ending in{" "}
-            <strong className="font-semibold">{status.lastFour}</strong>
+            <strong className="font-semibold">{ownKey.lastFour}</strong>
           </span>
           <Button variant="secondary" disabled={isPending} onClick={remove}>
             Remove
@@ -103,19 +112,12 @@ function ApiKeyForm({
         </div>
       ) : (
         <p className="text-label text-muted">
-          {status.source === "server"
-            ? "This app is ready to use. You can add your own OpenAI key if you prefer to use your account."
-            : "Add your OpenAI key to start turning transcripts into tasks."}
+          Add your OpenAI key to start turning transcripts into tasks.
         </p>
       )}
+      {ownKey?.spending && <EstimatedCost {...ownKey.spending} />}
 
-      <Field
-        label={
-          status.source === "own"
-            ? "Replace with another key"
-            : "OpenAI API key"
-        }
-      >
+      <Field label={ownKey ? "Replace with another key" : "OpenAI API key"}>
         <input
           type="password"
           autoComplete="off"
@@ -150,4 +152,30 @@ function ApiKeyForm({
       </div>
     </form>
   );
+}
+
+function EstimatedCost({ requests, dollars }: Spending) {
+  return (
+    <section aria-label="Estimated cost" className="text-label">
+      <p className="flex items-baseline justify-between gap-4">
+        <span className="font-semibold">Estimated cost so far</span>
+        <span className="text-heading">{formatDollars(dollars)}</span>
+      </p>
+      <p className="mt-1 text-muted">
+        {requests === 0
+          ? "Updates after each transcript you process."
+          : `For ${requests} ${requests === 1 ? "transcript" : "transcripts"} processed with this key. Your OpenAI account shows the final amount.`}
+      </p>
+    </section>
+  );
+}
+
+/** One transcript costs a fraction of a cent, so small amounts keep more digits. */
+function formatDollars(dollars: number) {
+  const isTiny = dollars > 0 && dollars < 0.01;
+  return dollars.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    ...(isTiny && { maximumSignificantDigits: 2 }),
+  });
 }

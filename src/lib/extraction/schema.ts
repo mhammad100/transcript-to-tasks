@@ -39,6 +39,7 @@ export type ExtractErrorCode =
   | "invalid_input"
   | "missing_key"
   | "invalid_key"
+  | "invalid_server_key"
   | "busy"
   | "quota"
   | "timeout"

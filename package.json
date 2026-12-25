@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project unit",
     "eval": "vitest run --project eval",
+    "usage": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/usage.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.mjs"
   },

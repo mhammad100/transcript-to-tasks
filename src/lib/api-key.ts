@@ -1,25 +1,29 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { cookies, headers } from "next/headers";
 
 const COOKIE = "openai_key";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-export type ApiKeyStatus =
-  | { source: "own"; lastFour: string }
-  | { source: "server" }
-  | { source: "none" };
+export type ApiKey = { key: string; source: "own" | "server" };
 
-/** The visitor's own key wins over the one configured on the server. */
-export async function getApiKey(): Promise<string | undefined> {
-  return (await getOwnKey()) ?? (process.env.OPENAI_API_KEY || undefined);
+/** A key configured on the server is always used. Otherwise visitors bring their own. */
+export async function getApiKey(): Promise<ApiKey | undefined> {
+  // Read first: it keeps the pages that depend on this from being prerendered.
+  const own = (await cookies()).get(COOKIE)?.value;
+  const server = process.env.OPENAI_API_KEY?.trim();
+  if (server) return { key: server, source: "server" };
+  return own ? { key: own, source: "own" } : undefined;
 }
 
-/** Safe to send to the browser: never contains the key itself. */
-export async function getApiKeyStatus(): Promise<ApiKeyStatus> {
-  const own = await getOwnKey();
-  if (own) return { source: "own", lastFour: own.slice(-4) };
-  return { source: process.env.OPENAI_API_KEY ? "server" : "none" };
+/**
+ * Tells one visitor's usage from another's without storing their key. Keys are
+ * long and random, so they cannot be worked out from this.
+ */
+export function fingerprint(key: string) {
+  return createHash("sha256").update(key).digest("hex");
 }
 
 /** Kept only in the visitor's browser, in a cookie that page scripts cannot read. */
@@ -35,8 +39,4 @@ export async function setOwnKey(key: string) {
 
 export async function removeOwnKey() {
   (await cookies()).delete(COOKIE);
-}
-
-async function getOwnKey() {
-  return (await cookies()).get(COOKIE)?.value || undefined;
 }

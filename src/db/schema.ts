@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   doublePrecision,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -17,13 +18,18 @@ import {
  */
 
 const id = () => uuid().primaryKey().defaultRandom();
-const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const createdAt = () =>
+  timestamp({ withTimezone: true }).notNull().defaultNow();
 const projectId = () =>
   uuid()
     .notNull()
     .references(() => projects.id, { onDelete: "cascade" });
 
-export const taskStatus = pgEnum("task_status", ["todo", "in_progress", "done"]);
+export const taskStatus = pgEnum("task_status", [
+  "todo",
+  "in_progress",
+  "done",
+]);
 
 export const projects = pgTable(
   "projects",
@@ -75,7 +81,10 @@ export const tasks = pgTable(
     position: doublePrecision().notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.projectId, t.status, t.position), index().on(t.meetingId)],
+  (t) => [
+    index().on(t.projectId, t.status, t.position),
+    index().on(t.meetingId),
+  ],
 ).enableRLS();
 
 export const taskAssignees = pgTable(
@@ -88,7 +97,36 @@ export const taskAssignees = pgTable(
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.taskId, t.personId] }), index().on(t.personId)],
+  (t) => [
+    primaryKey({ columns: [t.taskId, t.personId] }),
+    index().on(t.personId),
+  ],
+).enableRLS();
+
+/**
+ * Tokens billed for one reply from the model, including replies that could not
+ * be used. Not linked to a project, so the record outlives it.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    model: text().notNull(),
+    /** Whose OpenAI account paid: the visitor's own, or the server's. */
+    keySource: text({ enum: ["own", "server"] }).notNull(),
+    /** Identifies a visitor's own key without revealing it. Null for the server's. */
+    keyFingerprint: text(),
+    /** "completed", or the code of the error shown to the user. */
+    outcome: text().notNull(),
+    inputTokens: integer().notNull(),
+    /** Part of inputTokens, billed at a lower rate. */
+    cachedInputTokens: integer().notNull(),
+    outputTokens: integer().notNull(),
+    /** Part of outputTokens. */
+    reasoningTokens: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.keyFingerprint)],
 ).enableRLS();
 
 export const projectRelations = relations(projects, ({ many }) => ({

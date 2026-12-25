@@ -72,6 +72,7 @@ export function Composer() {
     const result = await send(input.data, controller.signal);
     if (controller.signal.aborted) return setStatus(IDLE);
     if ("error" in result) {
+      router.refresh(); // Unusable replies cost money too.
       const { code, message } = result.error;
       const needsKey = code === "missing_key" || code === "invalid_key";
       return setStatus({
@@ -85,7 +86,7 @@ export function Composer() {
     setTranscript("");
     setStatus(IDLE);
     if (isOnScreen.current) router.push(`/projects/${result.projectId}`);
-    router.refresh(); // Shows the new project in the sidebar.
+    router.refresh(); // Shows the new project and cost in the sidebar.
   }
 
   return (
