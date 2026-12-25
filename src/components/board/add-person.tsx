@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { addPerson } from "@/app/actions/board";
 
 import { Button } from "../button";
-import { fieldClass, FormError } from "../form";
+import { FormError, inputClass } from "../form";
 
 /** Not a <form>, so it can sit inside the task form. */
 export function AddPerson({
@@ -49,7 +49,7 @@ export function AddPerson({
               add();
             }
           }}
-          className={fieldClass}
+          className={inputClass}
         />
         <Button
           variant="secondary"

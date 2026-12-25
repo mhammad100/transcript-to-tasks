@@ -23,7 +23,7 @@ export function ProjectNav({ projects }: { projects: Project[] }) {
   const pathname = usePathname();
 
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-px">
       {projects.map((project) => (
         <ProjectItem
           key={project.id}
@@ -77,7 +77,7 @@ function ProjectItem({
           aria-label="Project name"
           defaultValue={project.name}
           maxLength={80}
-          className="h-10 w-full rounded-control bg-sidebar-active px-3 text-label"
+          className="h-8 w-full rounded-control pointer-coarse:h-10 bg-sidebar-active px-3 text-label"
           onFocus={(event) => event.currentTarget.select()}
           onBlur={(event) => rename(event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -93,7 +93,7 @@ function ProjectItem({
         />
       ) : (
         <div
-          className={`group relative flex h-10 items-center rounded-control transition-colors hover:bg-sidebar-active ${
+          className={`group relative flex h-8 items-center rounded-control transition-colors pointer-coarse:h-10 hover:bg-sidebar-active ${
             isActive ? "bg-sidebar-active font-semibold" : ""
           }`}
         >
@@ -101,7 +101,7 @@ function ProjectItem({
             href={`/projects/${project.id}`}
             aria-current={isActive ? "page" : undefined}
             title={`${project.name}: ${project.doneCount} of ${project.taskCount} tasks done`}
-            className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-control px-3 text-label group-focus-within:pr-20 group-hover:pr-20 pointer-coarse:pr-20"
+            className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-label group-focus-within:pr-16 group-hover:pr-16 pointer-coarse:pr-20"
           >
             <ProgressRing
               share={
@@ -109,11 +109,18 @@ function ProjectItem({
               }
             />
             <span className="truncate">{project.name}</span>
+            {project.taskCount > 0 && (
+              <span
+                aria-hidden
+                className="ml-auto font-normal text-sidebar-muted group-focus-within:hidden group-hover:hidden pointer-coarse:hidden"
+              >
+                {project.doneCount}/{project.taskCount}
+              </span>
+            )}
           </Link>
-          <div className="absolute right-1 flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+          <div className="absolute right-0 flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
             <IconButton
               label={`Rename ${project.name}`}
-              isCompact
               className="text-sidebar-muted hover:text-sidebar-foreground"
               onClick={() => setIsRenaming(true)}
             >
@@ -121,7 +128,6 @@ function ProjectItem({
             </IconButton>
             <IconButton
               label={`Delete ${project.name}`}
-              isCompact
               className="text-sidebar-muted hover:text-sidebar-foreground"
               onClick={() => {
                 setError(undefined);

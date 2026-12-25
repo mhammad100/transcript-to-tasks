@@ -17,7 +17,7 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Plus, Users } from "lucide-react";
+import { FileText, Plus, Users } from "lucide-react";
 import { startTransition, useOptimistic, useState } from "react";
 
 import { deleteTask, moveTask } from "@/app/actions/board";
@@ -31,6 +31,7 @@ import {
 
 import { Button } from "../button";
 import { FormError } from "../form";
+import { Modal } from "../modal";
 import { Avatar } from "./avatar";
 import { Column, COLUMN_NAMES } from "./column";
 import { PeopleDialog } from "./people-dialog";
@@ -42,7 +43,9 @@ type Change =
   | { type: "delete"; id: string };
 
 type Open =
-  { type: "task"; task?: BoardTask; status: TaskStatus } | { type: "people" };
+  | { type: "task"; task?: BoardTask; status: TaskStatus }
+  | { type: "people" }
+  | { type: "summary" };
 
 const UNASSIGNED = "unassigned";
 
@@ -135,54 +138,34 @@ export function Board({
 
   return (
     <>
-      <header className="flex items-start gap-4">
-        <h1 className="min-w-0 flex-1 text-title text-balance wrap-anywhere">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+        <h1 title={name} className="min-w-0 flex-1 truncate text-title">
           {name}
         </h1>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setOpen({ type: "people" })}
-          >
-            <Users aria-hidden className="size-4" />
-            <span className="max-sm:sr-only">People</span>
-          </Button>
-          <Button onClick={() => setOpen({ type: "task", status: "todo" })}>
-            <Plus aria-hidden className="size-4" />
-            <span className="max-sm:sr-only">Add task</span>
-          </Button>
-        </div>
+        <Button
+          variant="secondary"
+          onClick={() => setOpen({ type: "summary" })}
+        >
+          <FileText aria-hidden className="size-4" />
+          Summary
+        </Button>
+        <Button onClick={() => setOpen({ type: "task", status: "todo" })}>
+          <Plus aria-hidden className="size-4" />
+          <span className="max-sm:sr-only">Add task</span>
+        </Button>
       </header>
 
-      <section
-        aria-label="Meeting summary"
-        className="mt-2 max-w-2xl space-y-2"
-      >
-        {summaries.map(({ id, summary }) => (
-          <p
-            key={id}
-            className="text-body text-pretty whitespace-pre-line text-muted wrap-anywhere"
-          >
-            {summary}
+      <div className="flex min-h-12 shrink-0 items-center gap-2 pr-4 pl-3">
+        {tasks.length === 0 ? (
+          <p className="pl-1 text-label text-muted">
+            There are no tasks for this meeting. You can add one if something
+            was missed.
           </p>
-        ))}
-      </section>
-
-      {tasks.length === 0 ? (
-        <p className="mt-6 text-body">
-          <strong className="font-semibold">
-            There are no tasks for this meeting.
-          </strong>{" "}
-          <span className="text-muted">
-            You can add one if something was missed.
-          </span>
-        </p>
-      ) : (
-        <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center">
+        ) : (
           <div
             role="group"
             aria-label="Filter by person"
-            className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto"
+            className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto"
           >
             {[
               ...people,
@@ -196,7 +179,7 @@ export function Board({
                 aria-pressed={filter === id}
                 title={`Show only ${name}`}
                 onClick={() => setSelected(filter === id ? undefined : id)}
-                className="group flex h-10 max-w-56 shrink-0 items-center gap-2 rounded-full border border-border bg-surface pr-4 pl-2 text-label transition-colors hover:bg-subtle focus-visible:-outline-offset-2 aria-pressed:border-accent aria-pressed:bg-subtle aria-pressed:font-semibold"
+                className="flex h-8 max-w-56 shrink-0 items-center gap-2 rounded-full pr-3 pl-1 text-label ring-inset transition-colors hover:bg-subtle focus-visible:-outline-offset-2 aria-pressed:bg-subtle aria-pressed:font-semibold aria-pressed:ring-2 aria-pressed:ring-accent pointer-coarse:h-10"
               >
                 <Avatar name={id === UNASSIGNED ? undefined : name} />
                 <span className="truncate">{name}</span>
@@ -206,15 +189,21 @@ export function Board({
               </button>
             ))}
           </div>
+        )}
+        <Button variant="quiet" onClick={() => setOpen({ type: "people" })}>
+          <Users aria-hidden className="size-4" />
+          <span className="max-sm:sr-only">Manage people</span>
+        </Button>
+        {tasks.length > 0 && (
           <Progress
             done={tasks.filter((task) => task.status === "done").length}
             total={tasks.length}
           />
-        </div>
-      )}
+        )}
+      </div>
 
       {error && (
-        <div className="mt-4">
+        <div className="px-4 pb-2">
           <FormError>{error}</FormError>
         </div>
       )}
@@ -250,7 +239,7 @@ export function Board({
         onDragEnd={drop}
       >
         <div
-          className={`relative -mx-4 mt-6 flex flex-1 items-stretch gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 ${
+          className={`relative flex min-h-0 flex-1 gap-2 overflow-x-auto px-4 pb-4 md:overflow-visible ${
             drag ? "" : "snap-x snap-mandatory md:snap-none"
           }`}
         >
@@ -263,7 +252,6 @@ export function Board({
               onOpen={(task) =>
                 setOpen({ type: "task", task, status: task.status })
               }
-              canDrop={tasks.length > 0}
               onToggleDone={toggleDone}
               onAdd={() => setOpen({ type: "task", status })}
             />
@@ -287,6 +275,20 @@ export function Board({
           }}
         />
       )}
+      {open?.type === "summary" && (
+        <Modal title="Meeting summary" onClose={() => setOpen(undefined)}>
+          <div className="space-y-4">
+            {summaries.map(({ id, summary }) => (
+              <p
+                key={id}
+                className="text-body text-pretty whitespace-pre-line wrap-anywhere"
+              >
+                {summary}
+              </p>
+            ))}
+          </div>
+        </Modal>
+      )}
       {open?.type === "people" && (
         <PeopleDialog
           projectId={projectId}
@@ -302,7 +304,7 @@ function Progress({ done, total }: { done: number; total: number }) {
   return (
     <section
       aria-label="Progress"
-      className="flex shrink-0 items-center gap-3 text-label"
+      className="ml-auto flex shrink-0 items-center gap-2 text-label"
     >
       <p className="text-muted">
         <span className="font-semibold text-foreground">{done}</span> of {total}{" "}
@@ -310,7 +312,7 @@ function Progress({ done, total }: { done: number; total: number }) {
       </p>
       <div
         aria-hidden
-        className="h-2 flex-1 overflow-hidden rounded-full bg-border lg:w-32 lg:flex-none"
+        className="h-2 w-24 overflow-hidden rounded-full bg-border max-md:hidden"
       >
         <div
           className="h-full rounded-full bg-done transition-[width]"

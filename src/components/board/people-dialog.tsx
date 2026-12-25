@@ -35,7 +35,7 @@ export function PeopleDialog({
       <AddPerson projectId={projectId} />
       <ul className="mt-3 divide-y divide-border">
         {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-3 py-3">
+          <li key={person.id} className="flex items-center gap-2 py-2">
             <Avatar name={person.name} />
             <span className="min-w-0 flex-1 text-label wrap-anywhere">
               {person.name}

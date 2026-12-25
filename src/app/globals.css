@@ -9,11 +9,15 @@
  * Type     display: home headline. title: page name. heading: dialogs and
  *          messages. body: reading and task names. label: controls and details.
  *          caption: badges and initials. Emphasis is semibold, never a new size.
- * Space    4px base, in steps 1 2 3 4 6 8 12 16 20. Related things sit 8px
- *          apart, separate things 16px, sections 24px or more.
- * Size     Controls are 40px high, compact ones 32px. Icons are 16px.
- * Corners  control 8, card 12, panel 20. A card sits 8px inside a panel, so
- *          their corners share a centre. Only people and dots are round.
+ * Space    4px base, in steps 1 2 3 4 6 8 12 16 20. Cards sit 4px apart,
+ *          related things 8px, separate things 16px.
+ * Size     Controls and rows are 32px high, or 40px on touch screens. Bars are
+ *          48px. Icons are 16px.
+ * Corners  mark 4, control and card 6, panel 10. A card sits 4px inside a
+ *          panel, so their corners share a centre. Only people and dots are
+ *          round.
+ * Layout   The board gets the space. Everything else on a project page fits in
+ *          two bars above it or opens in a window. Columns scroll on their own.
  * Depth    Surfaces are flat. Only things that float cast a shadow.
  * Motion   Only to show a change or work in progress, never as decoration.
  *
@@ -82,11 +86,11 @@
   --text-display--line-height: 1.125;
   --text-display--letter-spacing: -0.03em;
   --text-display--font-weight: 700;
-  --text-title: 1.75rem;
-  --text-title--line-height: 2.5rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
   --text-title--letter-spacing: -0.02em;
   --text-title--font-weight: 700;
-  --text-heading: 1.125rem;
+  --text-heading: 1rem;
   --text-heading--line-height: 1.5rem;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 600;
@@ -98,9 +102,10 @@
   --text-caption--line-height: 1rem;
 
   --radius-*: initial;
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-panel: 1.25rem;
+  --radius-mark: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.375rem;
+  --radius-panel: 0.625rem;
 
   --shadow-*: initial;
   --shadow-overlay: 0 16px 40px -8px rgb(10 14 36 / 0.32);
@@ -153,8 +158,14 @@
 @utility marker {
   background: var(--marker);
   color: var(--on-highlight);
+  border-radius: var(--radius-mark);
   box-decoration-break: clone;
   padding-inline: 0.25em;
+}
+
+@utility thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 @utility no-scrollbar {

@@ -4,11 +4,12 @@ const variants = {
   primary: "bg-highlight text-on-highlight hover:bg-highlight-hover",
   secondary: "border border-border bg-surface hover:bg-subtle",
   danger: "bg-danger text-surface",
+  quiet: "text-muted hover:bg-subtle hover:text-foreground",
   quietDanger: "text-danger hover:bg-danger-subtle",
 };
 
 export const buttonClass = (variant: keyof typeof variants = "primary") =>
-  `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control px-4 text-label font-semibold transition-colors disabled:opacity-50 ${variants[variant]}`;
+  `inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-label font-semibold transition-colors disabled:opacity-50 pointer-coarse:h-10 ${variants[variant]}`;
 
 export function Button({
   variant,
@@ -21,18 +22,15 @@ export function Button({
 
 export function IconButton({
   label,
-  isCompact,
   className = "",
   ...props
-}: ComponentProps<"button"> & { label: string; isCompact?: boolean }) {
+}: ComponentProps<"button"> & { label: string }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      className={`grid shrink-0 place-items-center rounded-control transition-colors ${
-        isCompact ? "size-8" : "size-10"
-      } ${className}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-control transition-colors pointer-coarse:size-10 ${className}`}
       {...props}
     />
   );

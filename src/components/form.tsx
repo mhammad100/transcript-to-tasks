@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
 export const fieldClass =
-  "block w-full rounded-control bg-surface px-3 py-2 text-body ring-1 ring-border ring-inset placeholder:text-muted";
+  "block w-full rounded-control bg-surface px-3 text-label ring-1 ring-border ring-inset placeholder:text-muted pointer-coarse:text-body";
 
-export const legendClass = "mb-2 block text-label font-semibold";
+export const inputClass = `${fieldClass} h-8 pointer-coarse:h-10`;
+
+export const legendClass = "mb-1 block text-label font-semibold";
 
 export function Field({
   label,

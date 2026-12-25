@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${schibsted.variable} antialiased`}>
-      <body className="font-sans">
+      {/* Browser extensions add attributes to the body before React loads. */}
+      <body className="font-sans" suppressHydrationWarning>
         <SettingsProvider>
           <AppShell
             projects={

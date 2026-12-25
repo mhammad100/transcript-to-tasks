@@ -33,7 +33,7 @@ export function SortableTask({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`group/card relative list-none ${isDragging ? "opacity-50" : ""}`}
+      className={`group/card relative shrink-0 list-none ${isDragging ? "opacity-50" : ""}`}
     >
       <div
         {...attributes}
@@ -44,7 +44,7 @@ export function SortableTask({
           if (event.key === "Enter" && !isDragging) onOpen(task);
           else listeners?.onKeyDown(event);
         }}
-        className="cursor-pointer rounded-card select-none"
+        className="cursor-pointer rounded-card select-none focus-visible:-outline-offset-2"
       >
         <TaskCard task={task} people={people} />
       </div>
@@ -55,7 +55,7 @@ export function SortableTask({
         aria-label={`Mark "${task.title}" as done`}
         title={isDone ? "Move back to To do" : "Mark as done"}
         onClick={() => onToggleDone(task)}
-        className="absolute top-0 left-0 grid size-12 place-items-center rounded-card"
+        className="absolute top-0 left-0 grid size-8 place-items-center pt-1 rounded-card focus-visible:-outline-offset-2"
       >
         <StatusRing status={task.status} />
       </button>
@@ -75,42 +75,44 @@ export function TaskCard({
 
   return (
     <div
-      className={`relative rounded-card bg-surface py-3 pr-4 pl-12 ring-1 transition-shadow ring-inset ${
+      className={`relative rounded-card bg-surface py-2 pr-2 pl-8 ring-1 transition-shadow ring-inset ${
         isLifted
           ? "cursor-grabbing shadow-overlay ring-accent"
           : "ring-border group-hover/card:ring-muted"
       }`}
     >
       {isLifted && (
-        <span className="absolute top-0 left-0 grid size-12 place-items-center">
+        <span className="absolute top-0 left-0 grid size-8 place-items-center pt-1">
           <StatusRing status={task.status} />
         </span>
       )}
       <p
-        className={`text-body font-semibold wrap-anywhere ${
+        className={`text-label wrap-anywhere ${
           isDone ? "text-muted line-through" : ""
         }`}
       >
         {task.title}
       </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-muted">
-        {assignees.length === 0 ? (
-          <span className="flex items-center gap-2">
-            <Avatar />
-            Unassigned
-          </span>
-        ) : (
-          assignees.map((person) => (
-            <span key={person.id} className="flex min-w-0 items-center gap-2">
-              <Avatar name={person.name} />
-              <span className="truncate">{person.name}</span>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {assignees.length === 0 ? (
+            <span className="flex items-center gap-1">
+              <Avatar />
+              Unassigned
             </span>
-          ))
-        )}
+          ) : (
+            assignees.map((person) => (
+              <span key={person.id} className="flex min-w-0 items-center gap-1">
+                <Avatar name={person.name} />
+                <span className="truncate">{person.name}</span>
+              </span>
+            ))
+          )}
+        </div>
         {task.deadline && (
-          <span className={isDone ? "" : "marker"}>
+          <span className="ml-auto text-right wrap-anywhere">
             <span className="sr-only">Deadline: </span>
-            {task.deadline}
+            <span className={isDone ? "" : "marker"}>{task.deadline}</span>
           </span>
         )}
       </div>
@@ -130,11 +132,11 @@ const RING_COLORS: Record<TaskStatus, string> = {
   done: "text-done",
 };
 
-export function StatusRing({ status }: { status: TaskStatus }) {
+function StatusRing({ status }: { status: TaskStatus }) {
   return (
     <ProgressRing
       share={SHARES[status]}
-      className={`size-5 ${RING_COLORS[status]}`}
+      className={`size-4 ${RING_COLORS[status]}`}
     />
   );
 }

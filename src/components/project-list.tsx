@@ -11,14 +11,14 @@ export async function ProjectList() {
 
   if (!projects) {
     return (
-      <p role="alert" className="px-3 py-2 text-label">
+      <p role="alert" className="px-2 py-1 text-label">
         Your projects couldn&apos;t load. Please refresh the page.
       </p>
     );
   }
   if (projects.length === 0) {
     return (
-      <p className="px-3 py-2 text-label text-sidebar-muted">
+      <p className="px-2 py-1 text-label text-sidebar-muted">
         Your projects will appear here.
       </p>
     );
@@ -46,7 +46,7 @@ export function ProjectListSkeleton() {
       {["w-4/5", "w-3/5", "w-2/3"].map((width) => (
         <div
           key={width}
-          className={`h-10 rounded-control bg-sidebar-active ${width}`}
+          className={`h-8 rounded-control bg-sidebar-active ${width}`}
         />
       ))}
     </div>

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function ProjectPage({ params }: Props) {
   return (
-    <div className="flex min-h-full flex-col px-4 py-6 md:p-8">
+    <div className="flex h-full flex-col">
       <Suspense fallback={<ProjectSkeleton />}>
         <Project params={params} />
       </Suspense>
@@ -57,15 +57,18 @@ function ProjectSkeleton() {
     <div
       role="status"
       aria-label="Loading project"
-      className="flex flex-1 animate-pulse flex-col"
+      className="flex min-h-0 flex-1 animate-pulse flex-col"
     >
-      <div className="h-10 w-64 max-w-full rounded-control bg-subtle" />
-      <div className="mt-2 h-12 max-w-2xl rounded-control bg-subtle" />
-      <div className="mt-6 h-10 max-w-sm rounded-control bg-subtle" />
-      <div className="mt-6 grid flex-1 gap-4 md:grid-cols-3">
-        <div className="rounded-panel bg-subtle" />
-        <div className="hidden rounded-panel bg-subtle md:block" />
-        <div className="hidden rounded-panel bg-subtle md:block" />
+      <div className="flex h-12 items-center border-b border-border px-4">
+        <div className="h-6 w-64 max-w-full rounded-control bg-subtle" />
+      </div>
+      <div className="flex h-12 items-center px-4">
+        <div className="h-6 w-80 max-w-full rounded-control bg-subtle" />
+      </div>
+      <div className="flex min-h-0 flex-1 gap-2 px-4 pb-4">
+        <div className="flex-1 rounded-panel bg-subtle" />
+        <div className="hidden flex-1 rounded-panel bg-subtle md:block" />
+        <div className="hidden flex-1 rounded-panel bg-subtle md:block" />
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ import { deleteApiKey, saveApiKey } from "@/app/actions/settings";
 import type { Spending } from "@/db/usage";
 
 import { Button } from "./button";
-import { Field, fieldClass, FormError } from "./form";
+import { Field, FormError, inputClass } from "./form";
 import { Modal } from "./modal";
 
 /** Never contains the key itself. */
@@ -44,12 +44,12 @@ export function SettingsButton({ ownKey }: { ownKey?: OwnKey }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex h-10 w-full items-center gap-3 rounded-control px-3 text-left text-label transition-colors hover:bg-sidebar-active"
+        className="flex h-8 w-full items-center gap-2 rounded-control px-2 text-left text-label transition-colors hover:bg-sidebar-active pointer-coarse:h-10"
       >
         <Settings aria-hidden className="size-4 text-sidebar-muted" />
         Settings
         {!ownKey && (
-          <span className="ml-auto rounded-control bg-highlight px-2 py-1 text-caption font-semibold text-on-highlight">
+          <span className="ml-auto rounded-mark bg-highlight px-1 text-caption font-semibold text-on-highlight">
             Add key
           </span>
         )}
@@ -128,7 +128,7 @@ function ApiKeyForm({
             setKey(event.target.value);
             setError(undefined);
           }}
-          className={fieldClass}
+          className={inputClass}
         />
       </Field>
       <FormError>{error}</FormError>

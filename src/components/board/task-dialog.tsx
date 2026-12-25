@@ -11,7 +11,7 @@ import {
 } from "@/lib/board/schema";
 
 import { Button } from "../button";
-import { Field, fieldClass, FormError, legendClass } from "../form";
+import { Field, fieldClass, FormError, inputClass, legendClass } from "../form";
 import { Modal } from "../modal";
 import { AddPerson } from "./add-person";
 import { Avatar } from "./avatar";
@@ -77,7 +77,7 @@ export function TaskDialog({
                 save();
               }
             }}
-            className={`${fieldClass} resize-none`}
+            className={`${fieldClass} resize-none py-2`}
           />
         </Field>
 
@@ -109,7 +109,7 @@ export function TaskDialog({
             maxLength={100}
             placeholder="For example, Friday"
             onChange={(event) => setDeadline(event.target.value)}
-            className={fieldClass}
+            className={inputClass}
           />
         </Field>
 
@@ -120,7 +120,7 @@ export function TaskDialog({
               {people.map((person) => (
                 <label
                   key={person.id}
-                  className="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border pr-4 pl-2 text-label transition-colors hover:bg-subtle has-checked:border-accent has-checked:bg-subtle has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                  className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-border pr-3 pl-1 pointer-coarse:h-10 text-label transition-colors hover:bg-subtle has-checked:border-accent has-checked:bg-subtle has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-accent"
                 >
                   <input
                     type="checkbox"
@@ -150,7 +150,7 @@ export function TaskDialog({
 
         <div className="flex items-center justify-between gap-2 pt-2">
           {task ? (
-            <span className="-ml-4">
+            <span className="-ml-3">
               <Button variant="quietDanger" onClick={() => onDelete(task)}>
                 Delete task
               </Button>

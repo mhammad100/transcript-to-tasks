@@ -32,16 +32,16 @@ export function Modal({
         // Ignores a close that was immediately followed by reopening.
         if (!event.currentTarget.open) onClose();
       }}
-      className="visible m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md rounded-panel bg-surface p-6 text-body text-foreground shadow-overlay backdrop:bg-scrim"
+      className="visible m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md rounded-panel bg-surface p-4 text-body text-foreground shadow-overlay backdrop:bg-scrim"
     >
       <h2 id={titleId} className="pr-12 text-heading">
         {title}
       </h2>
-      <div className="mt-6">{children}</div>
+      <div className="mt-4">{children}</div>
       <IconButton
         label="Close"
         onClick={() => dialog.current?.close()}
-        className="absolute top-4 right-4 text-muted hover:bg-subtle"
+        className="absolute top-3 right-3 text-muted hover:bg-subtle"
       >
         <X aria-hidden className="size-4" />
       </IconButton>
