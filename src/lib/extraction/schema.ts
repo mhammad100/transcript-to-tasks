@@ -37,7 +37,8 @@ export type Extraction = z.infer<typeof extractionSchema>;
 
 export type ExtractErrorCode =
   | "invalid_input"
-  | "not_configured"
+  | "missing_key"
+  | "invalid_key"
   | "busy"
   | "quota"
   | "timeout"

@@ -8,25 +8,19 @@ import { groundExtraction } from "./ground";
 import { EXTRACTION_INSTRUCTIONS } from "./prompt";
 import { extractionSchema, type Extraction } from "./schema";
 
-const MODEL = "gpt-5.4-mini";
+export const MODEL = "gpt-5.4-mini";
 /** A ceiling, not a target: only generated tokens are billed. Includes reasoning. */
 const MAX_OUTPUT_TOKENS = 16_000;
 const TIMEOUT_MS = 55_000;
 
 const format = zodTextFormat(extractionSchema, "meeting_extraction");
 
-let client: OpenAI | undefined;
-
-function getClient() {
-  if (!process.env.OPENAI_API_KEY) throw new ExtractionError("not_configured");
-  return (client ??= new OpenAI({ timeout: TIMEOUT_MS, maxRetries: 1 }));
-}
-
 export async function extractFromTranscript(
   transcript: string,
+  apiKey: string,
   signal?: AbortSignal,
 ): Promise<Extraction> {
-  const openai = getClient();
+  const openai = new OpenAI({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
 
   let response;
   try {
@@ -81,7 +75,7 @@ function toExtractionError(cause: unknown): ExtractionError {
     cause instanceof OpenAI.AuthenticationError ||
     cause instanceof OpenAI.PermissionDeniedError
   ) {
-    return new ExtractionError("not_configured", { cause });
+    return new ExtractionError("invalid_key", { cause });
   }
   if (cause instanceof OpenAI.RateLimitError) {
     return new ExtractionError(

@@ -1,8 +1,11 @@
-# Meeting Task Extractor
+# Meeting Tasks
 
-Turns a meeting transcript into a short summary and a list of tasks, with the person responsible and the deadline when they were mentioned.
+Turns a meeting transcript into a short summary and a task board, with the person responsible and the deadline when they were mentioned.
 
-> **Status: in progress.** You can create projects from a transcript and see the summary and tasks. The kanban board, task editing, and adding more meetings to a project are not built yet.
+- Paste a transcript to create a project with a summary and tasks.
+- Work on a board with **To do**, **In progress** and **Done** columns. Drag tasks with a mouse, touch or the keyboard.
+- Add, edit and delete tasks and people, and filter the board by person.
+- Use the app's OpenAI key, or add your own in **Settings**.
 
 ## Install and run
 
@@ -28,7 +31,7 @@ Start the app:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), paste a transcript and select **Extract tasks**.
+Open [http://localhost:3000](http://localhost:3000), paste a transcript and select **Find tasks**.
 
 | Command | What it does |
 | --- | --- |
@@ -43,7 +46,7 @@ Open [http://localhost:3000](http://localhost:3000), paste a transcript and sele
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Yes | Used only on the server to call OpenAI. |
+| `OPENAI_API_KEY` | No | Shared key for everyone using the app. Without it, each visitor adds their own key in **Settings**. `npm run eval` needs it. |
 | `DATABASE_URL` | Yes | Supabase transaction-mode pooler (port 6543), used by the app. |
 | `DIRECT_URL` | For migrations | Supabase session-mode pooler (port 5432). |
 
@@ -51,7 +54,8 @@ Copy both database URLs from your Supabase project's **Connect** dialog and repl
 
 ## Technical decisions
 
-- **OpenAI is called only from the server** (`src/app/api/meetings/route.ts`), so the key never reaches the browser.
+- **OpenAI is called only from the server** (`src/app/api/meetings/route.ts`), so the shared key never reaches the browser.
+- **Personal keys stay with the visitor.** A key added in Settings is checked with OpenAI, then kept for 30 days in an HTTP-only cookie that page scripts cannot read. It is not stored in the database, and it takes priority over the shared key.
 - **One Zod schema, several uses.** It defines the output format the model must follow and checks what comes back. Input validation is also Zod and runs in both the browser and the server, so empty text never sends a request.
 - **Accuracy does not rely on the prompt alone.** After the model answers, the server removes any assignee or deadline whose words are not in the transcript (`src/lib/extraction/ground.ts`).
 - **Deadlines stay as spoken.** "Friday" is not converted to a date, because that would be a guess.
@@ -59,6 +63,8 @@ Copy both database URLs from your Supabase project's **Connect** dialog and repl
 - **The database is server-only.** Row-level security is on for every table with no policies, which blocks Supabase's public API. Connections verify Supabase's certificate.
 - **Saving a meeting is all or nothing,** so a failure never leaves half a board. The database is checked before OpenAI is called, so an outage costs no tokens.
 - **Projects are created on the first successful transcript,** so failed attempts leave no empty projects.
+- **Instant board updates.** Changes appear at once and are undone if saving fails. Task positions are fractional, so moving a task updates one row.
+- **dnd-kit for drag and drop,** because it supports mouse, touch and keyboard.
 - **Tests use a real Postgres** running in-process (PGlite) with the real migration files.
 - **Low token use.** The prompt is short, each transcript takes one model call (plus one retry if a call fails), and reasoning effort is set to low.
 - **Privacy.** Requests use `store: false`, and transcripts are never written to the logs.
@@ -69,10 +75,13 @@ Copy both database URLs from your Supabase project's **Connect** dialog and repl
 - The transcript check catches invented names and deadlines, but not a real name attached to the wrong task.
 - People are matched by exact name, so "Anna" and "Anna K." are two people.
 - If saving fails after the model has answered, retrying calls the model again.
-- There is no login or rate limiting. **Do not deploy this publicly**, because anyone could see every project and spend your OpenAI credit.
+- Each project is created from one transcript. More meetings cannot be added to it yet.
+- There are no accounts, so **everyone who can open the app can see, edit and delete every project.** Keep it private until projects are separated by visitor.
+- There is no rate limiting. If you set a shared `OPENAI_API_KEY`, anyone who can open the app can spend its credit.
 
 ## With more time
 
-- Add login and per-user rate limits.
+- Keep each visitor's projects private, and add rate limits.
+- Add more meetings to an existing project.
 - Grow the accuracy checks with real, anonymised transcripts.
 - Show the sentence each task came from, so it is easy to verify.

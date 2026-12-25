@@ -1,40 +1,125 @@
 @import "tailwindcss";
 
+/*
+ * Design rules
+ *
+ * Colour   Ink and highlighter. Yellow marks the one main action on a screen,
+ *          and words that came from the meeting. Blue means interactive or in
+ *          progress. Green means done. Red means destructive or failed.
+ * Type     display: home headline. title: page name. heading: dialogs and
+ *          messages. body: reading and task names. label: controls and details.
+ *          caption: badges and initials. Emphasis is semibold, never a new size.
+ * Space    4px base, in steps 1 2 3 4 6 8 12 16 20. Related things sit 8px
+ *          apart, separate things 16px, sections 24px or more.
+ * Size     Controls are 40px high, compact ones 32px. Icons are 16px.
+ * Corners  control 8, card 12, panel 20. A card sits 8px inside a panel, so
+ *          their corners share a centre. Only people and dots are round.
+ * Depth    Surfaces are flat. Only things that float cast a shadow.
+ * Motion   Only to show a change or work in progress, never as decoration.
+ *
+ * Default Tailwind sizes, colours, corners and shadows are switched off below.
+ * tests/unit/design.test.ts checks that components stay on these scales.
+ */
+
 :root {
   color-scheme: light dark;
-  --background: light-dark(#ffffff, #161817);
-  --sidebar: light-dark(#f5f6f5, #101211);
-  --surface: light-dark(#ffffff, #1e2120);
-  --hover: light-dark(#e9ebea, #272b29);
-  --border: light-dark(#dfe3e1, #303533);
-  --foreground: light-dark(#1a1f1d, #e8ebe9);
-  --muted: light-dark(#5d6864, #9aa5a0);
-  --accent: light-dark(#0f766e, #2dd4bf);
-  --accent-hover: light-dark(#115e59, #5eead4);
-  --on-accent: light-dark(#ffffff, #0b2622);
-  --danger: light-dark(#b42318, #fda29b);
-  --danger-surface: light-dark(#fef3f2, #3a1d1b);
+  --canvas: light-dark(#fbfcff, #161b31);
+  --surface: light-dark(#ffffff, #252c4a);
+  --subtle: light-dark(#eef1fb, #1d233d);
+  --border: light-dark(#d6dcee, #3b4569);
+  --foreground: light-dark(#141a33, #f0f3ff);
+  --muted: light-dark(#545e7e, #abb5d3);
+  --accent: light-dark(#2f4bd8, #93a9ff);
+  --person: light-dark(#dde4ff, #3d4b8c);
+  --on-person: light-dark(#263cae, #e6ebff);
+  --done: light-dark(#0f7b57, #5dd6a6);
+  --highlight: #ffd23f;
+  --highlight-hover: #f7c21d;
+  --on-highlight: #1d1a08;
+  --marker: light-dark(#ffe27a, #ffdc66);
+  --danger: light-dark(#b8283a, #ffb0b4);
+  --danger-subtle: light-dark(#fdecee, #4a2236);
+  --sidebar: light-dark(#1a2466, #0e1224);
+  --sidebar-active: light-dark(#2d3a8c, #232b4d);
+  --sidebar-foreground: #f0f3ff;
+  --sidebar-muted: #b0bbec;
+  --scrim: rgb(10 14 36 / 0.6);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-sidebar: var(--sidebar);
+  --color-*: initial;
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-hover: var(--hover);
+  --color-subtle: var(--subtle);
   --color-border: var(--border);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-on-accent: var(--on-accent);
+  --color-person: var(--person);
+  --color-on-person: var(--on-person);
+  --color-done: var(--done);
+  --color-highlight: var(--highlight);
+  --color-highlight-hover: var(--highlight-hover);
+  --color-on-highlight: var(--on-highlight);
+  --color-marker: var(--marker);
   --color-danger: var(--danger);
-  --color-danger-surface: var(--danger-surface);
-  --font-sans: var(--font-geist-sans);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-scrim: var(--scrim);
+
+  --font-sans: var(--font-schibsted);
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --leading-*: initial;
+  --tracking-*: initial;
+
+  --text-*: initial;
+  --text-display: clamp(2.25rem, 5vw, 3rem);
+  --text-display--line-height: 1.125;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.5rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 700;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+
+  --radius-*: initial;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1.25rem;
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 16px 40px -8px rgb(10 14 36 / 0.32);
+
+  --animate-sweep: sweep 1.8s ease-in-out infinite;
+
+  @keyframes sweep {
+    from {
+      translate: 0 -100%;
+    }
+    to {
+      translate: 0 400%;
+    }
+  }
 }
 
 @layer base {
   body {
-    background: var(--background);
+    background: var(--sidebar);
     color: var(--foreground);
   }
 
@@ -46,6 +131,45 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  aside {
+    --ring-check: var(--sidebar);
+  }
+
+  aside :focus-visible {
+    outline-color: var(--sidebar-foreground);
+  }
+
+  dialog {
+    --ring-check: var(--surface);
+  }
+
+  dialog :focus-visible {
+    outline-color: var(--accent);
+  }
+}
+
+/* Highlighter pen: always bright, with dark text, in light and dark. */
+@utility marker {
+  background: var(--marker);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  padding-inline: 0.25em;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+dialog[open] {
+  transition:
+    translate 200ms ease-out,
+    opacity 200ms ease-out;
+
+  @starting-style {
+    translate: 0 8px;
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -53,5 +177,6 @@
   ::before,
   ::after {
     transition-duration: 0.01ms !important;
+    animation: none !important;
   }
 }

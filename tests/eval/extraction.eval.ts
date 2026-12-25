@@ -2,6 +2,10 @@ import { expect, test } from "vitest";
 
 import { extractFromTranscript } from "@/lib/extraction/extract";
 
+if (!process.env.OPENAI_API_KEY) {
+  throw new Error("Set OPENAI_API_KEY in .env to run the accuracy checks.");
+}
+
 /** Calls the real model. Wording varies, so only the facts are checked. */
 type Case = {
   name: string;
@@ -59,7 +63,10 @@ const cases: Case[] = [
 ];
 
 test.concurrent.each(cases)("$name", async ({ transcript, tasks }) => {
-  const result = await extractFromTranscript(transcript);
+  const result = await extractFromTranscript(
+    transcript,
+    process.env.OPENAI_API_KEY!,
+  );
   const detail = JSON.stringify(result, null, 2);
 
   expect(result.summary, detail).not.toBe("");

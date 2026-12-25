@@ -5,10 +5,13 @@ const ERRORS: Record<ExtractErrorCode, { status: number; message: string }> = {
     status: 400,
     message: "Please enter a meeting transcript.",
   },
-  not_configured: {
-    status: 500,
-    message:
-      "The AI service is not set up correctly. Check the server's OpenAI API key.",
+  missing_key: {
+    status: 401,
+    message: "Add your OpenAI API key in Settings to continue.",
+  },
+  invalid_key: {
+    status: 401,
+    message: "OpenAI didn't accept the API key. Check it in Settings.",
   },
   busy: {
     status: 503,
@@ -16,7 +19,7 @@ const ERRORS: Record<ExtractErrorCode, { status: number; message: string }> = {
   },
   quota: {
     status: 503,
-    message: "The AI service has reached its usage limit. Check the OpenAI account's billing.",
+    message: "This OpenAI account has no credit left. Check its billing page.",
   },
   timeout: {
     status: 504,
@@ -33,7 +36,7 @@ const ERRORS: Record<ExtractErrorCode, { status: number; message: string }> = {
   },
   storage: {
     status: 503,
-    message: "We couldn't reach the database. Please try again in a moment.",
+    message: "We couldn't save your project. Please try again in a moment.",
   },
   failed: {
     status: 502,

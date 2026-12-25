@@ -2,6 +2,7 @@ import { getDb } from "@/db/client";
 import { assertDatabaseReady, createProjectFromMeeting } from "@/db/projects";
 import { ExtractionError } from "@/lib/extraction/errors";
 import { extractFromTranscript } from "@/lib/extraction/extract";
+import { getApiKey } from "@/lib/api-key";
 import {
   meetingRequestSchema,
   type ExtractErrorBody,
@@ -23,9 +24,16 @@ export async function POST(request: Request) {
     }
     const { transcript, projectName } = input.data;
 
+    const apiKey = await getApiKey();
+    if (!apiKey) throw new ExtractionError("missing_key");
+
     // Checked first so that a database outage does not cost any tokens.
     await storage(() => assertDatabaseReady(getDb()));
-    const extraction = await extractFromTranscript(transcript, request.signal);
+    const extraction = await extractFromTranscript(
+      transcript,
+      apiKey,
+      request.signal,
+    );
     request.signal.throwIfAborted();
 
     const projectId = await storage(() =>

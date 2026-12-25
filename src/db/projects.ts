@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 
 import type { Extraction } from "@/lib/extraction/schema";
 
@@ -43,8 +43,15 @@ export async function deleteProject(db: Database, id: string) {
 /** Most recently used first, for the sidebar. */
 export function listProjects(db: Database) {
   return db
-    .select({ id: projects.id, name: projects.name })
+    .select({
+      id: projects.id,
+      name: projects.name,
+      taskCount: count(tasks.id),
+      doneCount: count(sql`case when ${tasks.status} = 'done' then 1 end`),
+    })
     .from(projects)
+    .leftJoin(tasks, eq(tasks.projectId, projects.id))
+    .groupBy(projects.id)
     .orderBy(desc(projects.updatedAt));
 }
 
@@ -62,7 +69,6 @@ export function getBoard(db: Database, projectId: string) {
       tasks: {
         columns: {
           id: true,
-          meetingId: true,
           title: true,
           deadline: true,
           status: true,

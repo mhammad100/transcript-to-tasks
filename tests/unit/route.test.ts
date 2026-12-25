@@ -7,6 +7,13 @@ import { MAX_TRANSCRIPT_CHARS } from "@/lib/extraction/schema";
 vi.mock("@/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/db/projects");
 
+const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: () => (cookie.value ? { value: cookie.value } : undefined),
+  }),
+}));
+
 // Only the network and storage are faked, so the real OpenAI SDK and its errors are exercised.
 const openai = vi.fn<typeof fetch>();
 
@@ -51,6 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cookie.value = undefined;
   openai.mockReset();
   vi.resetAllMocks();
   vi.unstubAllEnvs();
@@ -123,7 +131,7 @@ test("never logs the transcript when saving fails", async () => {
 });
 
 test.each([
-  ["bad key", () => apiError(401, "invalid_api_key"), 500, "not_configured"],
+  ["bad key", () => apiError(401, "invalid_api_key"), 401, "invalid_key"],
   ["rate limit", () => apiError(429, "rate_limit_exceeded"), 503, "busy"],
   ["no credit", () => apiError(429, "insufficient_quota"), 503, "quota"],
   ["outage", () => apiError(500, "server_error"), 502, "failed"],
@@ -153,6 +161,17 @@ test.each([
 test("reports a missing API key without calling OpenAI", async () => {
   vi.stubEnv("OPENAI_API_KEY", "");
   const response = await post(valid);
-  expect((await response.json()).error.code).toBe("not_configured");
+  expect((await response.json()).error.code).toBe("missing_key");
   expect(openai).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["the visitor's own key first", "own-key", "own-key"],
+  ["the server's key otherwise", undefined, "test-key"],
+])("uses %s", async (_name, own, expected) => {
+  cookie.value = own;
+  openai.mockResolvedValueOnce(reply(text({ summary: "s", tasks: [] })));
+  await post(valid);
+  const headers = new Headers(openai.mock.calls[0][1]?.headers);
+  expect(headers.get("authorization")).toBe(`Bearer ${expected}`);
 });

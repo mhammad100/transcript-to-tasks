@@ -4,6 +4,14 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import {
+  addPerson,
+  createTask,
+  deleteTask,
+  moveTask,
+  removePerson,
+  updateTask,
+} from "@/db/board";
 import type { Database } from "@/db/client";
 import {
   assertDatabaseReady,
@@ -90,6 +98,19 @@ test("lists the most recently used project first", async () => {
   expect((await listProjects(db))[0].name).toBe("Older");
 });
 
+test("counts each project's tasks for the sidebar", async () => {
+  const { id } = await createProject(db, "Counted");
+  const extraction = { summary: "s", tasks: [task("A", null), task("B", null)] };
+  await saveMeeting(db, id, "t", extraction);
+  const [first] = (await getBoard(db, id))!.tasks;
+  await moveTask(db, first.id, "done", 1);
+  const empty = await createProject(db, "Empty");
+
+  const list = await listProjects(db);
+  expect(list.find((p) => p.id === id)).toMatchObject({ taskCount: 2, doneCount: 1 });
+  expect(list.find((p) => p.id === empty.id)).toMatchObject({ taskCount: 0, doneCount: 0 });
+});
+
 test("returns nothing for a project that does not exist", async () => {
   const missing = crypto.randomUUID();
   expect(await getBoard(db, missing)).toBeUndefined();
@@ -130,4 +151,61 @@ test("does not leave an empty project when its first meeting fails", async () =>
   const invalid = { summary: "s", tasks: [task("Bad\u0000title", null)] };
   await expect(createProjectFromMeeting(db, "Ghost", "t", invalid)).rejects.toThrow();
   expect((await listProjects(db)).map((p) => p.name)).not.toContain("Ghost");
+});
+
+test("adds, edits, moves and deletes tasks", async () => {
+  const { id } = await createProject(db, "Board");
+  const anna = (await addPerson(db, id, "Anna"))!;
+  const input = { deadline: null, status: "todo" as const, personIds: [] };
+  await createTask(db, id, { ...input, title: "One", personIds: [anna] });
+  await createTask(db, id, { ...input, title: "Two" });
+  const load = async () =>
+    (await getBoard(db, id))!.tasks.map((t) => [
+      t.title,
+      t.status,
+      t.position,
+      t.assignees.map((a) => a.personId),
+    ]);
+  expect(await load()).toEqual([
+    ["One", "todo", 1, [anna]],
+    ["Two", "todo", 2, []],
+  ]);
+
+  const [one, two] = (await getBoard(db, id))!.tasks;
+  await moveTask(db, two.id, "todo", 0.5);
+  await updateTask(db, one.id, { ...input, title: "Uno", status: "done" });
+  expect(await load()).toEqual([
+    ["Two", "todo", 0.5, []],
+    ["Uno", "done", 1, []],
+  ]);
+
+  await deleteTask(db, two.id);
+  expect(await load()).toEqual([["Uno", "done", 1, []]]);
+  expect(await updateTask(db, two.id, { ...input, title: "Gone" })).toBe(false);
+});
+
+test("keeps a removed person's tasks and rejects duplicate names", async () => {
+  const { id } = await createProject(db, "People");
+  const anna = (await addPerson(db, id, "Anna"))!;
+  expect(await addPerson(db, id, "Anna")).toBeNull();
+  const input = { deadline: null, status: "todo" as const, personIds: [anna] };
+  await createTask(db, id, { ...input, title: "Call" });
+  await removePerson(db, anna);
+  expect(await getBoard(db, id)).toMatchObject({
+    people: [],
+    tasks: [{ title: "Call", assignees: [] }],
+  });
+});
+
+test("cannot assign someone from another project", async () => {
+  const one = await createProject(db, "Mine");
+  const two = await createProject(db, "Other");
+  const outsider = (await addPerson(db, two.id, "Eve"))!;
+  await createTask(db, one.id, {
+    title: "Call",
+    deadline: null,
+    status: "todo",
+    personIds: [outsider],
+  });
+  expect((await getBoard(db, one.id))!.tasks[0].assignees).toEqual([]);
 });
